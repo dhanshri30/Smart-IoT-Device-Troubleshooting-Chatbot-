@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart IoT Device Troubleshooting Chatbot</title>
+  <style>
+    /* ── Reset & base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #f7f8fa;
+      --surface:   #ffffff;
+      --border:    #e5e7eb;
+      --text:      #1f2328;
+      --muted:     #57606a;
+      --accent:    #3b82d4;
+      --purple:    #7c5cd8;
+      --green:     #22c55e;
+      --orange:    #f97316;
+      --red:       #ef4444;
+      --teal:      #14b8a6;
+      --radius:    10px;
+    }
+
+    body {
+      font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ══════════════════════════════
+       HEADER
+    ══════════════════════════════ */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 28px;
+      height: 62px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo-wrap {
+      width: 40px;
+      height: 40px;
+      background: var(--accent);
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .logo-wrap svg { display: block; }
+
+    .header-info h1 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.25;
+    }
+
+    .header-info p {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .header-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #15803d;
+    }
+
+    .status-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    .rag-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #1e40af;
+    }
+
+    /* ══════════════════════════════
+       PAGE LAYOUT
+    ══════════════════════════════ */
+    .page {
+      flex: 1;
+      display: flex;
+      gap: 20px;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 20px;
+      align-items: flex-start;
+    }
+
+    /* ══════════════════════════════
+       LEFT SIDEBAR
+    ══════════════════════════════ */
+    .sidebar {
+      width: 232px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .panel-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    /* Device list */
+    .device-list { list-style: none; }
+    .device-list li {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 0;
+      font-size: 13px;
+      border-bottom: 1px solid #f3f4f6;
+    }
+    .device-list li:last-child { border-bottom: none; }
+
+    .d-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Arrow list */
+    .arrow-list { list-style: none; }
+    .arrow-list li {
+      position: relative;
+      padding: 5px 0 5px 16px;
+      font-size: 13px;
+      color: var(--muted);
+      border-bottom: 1px solid #f3f4f6;
+    }
+    .arrow-list li:last-child { border-bottom: none; }
+    .arrow-list li::before {
+      content: "›";
+      position: absolute;
+      left: 0;
+      color: var(--accent);
+      font-size: 15px;
+      line-height: 1.4;
+    }
+
+    /* Category quick-pick buttons */
+    .cat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .cat-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 10px 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 11px;
+      color: var(--muted);
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+      font-family: inherit;
+    }
+
+    .cat-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: #eff6ff;
+    }
+
+    .cat-icon {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    /* ══════════════════════════════
+       MAIN COLUMN
+    ══════════════════════════════ */
+    .main-col {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Info banner */
+    .info-banner {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 11px 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13px;
+      color: #1e40af;
+    }
+    .info-banner svg { flex-shrink: 0; margin-top: 2px; }
+
+    /* Capability chips */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .chip-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+    }
+
+    /* ── How-to card ── */
+    .how-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .how-header {
+      background: var(--accent);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .how-icon {
+      width: 36px; height: 36px;
+      background: rgba(255,255,255,0.22);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .how-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.3;
+    }
+
+    .how-sub {
+      font-size: 12px;
+      color: rgba(255,255,255,0.82);
+      margin-top: 1px;
+    }
+
+    .how-steps {
+      padding: 18px 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .how-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .how-num {
+      width: 26px; height: 26px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .how-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .how-text strong {
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .how-text span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .how-examples {
+      padding: 0 20px 18px;
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      margin-top: 4px;
+    }
+
+    .how-ex-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 9px;
+    }
+
+    .how-ex-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .how-ex-chip {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 999px;
+      padding: 5px 13px;
+      font-size: 12px;
+      color: #1e40af;
+      cursor: default;
+    }
+
+    /* ── Stats row ── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 12px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1.2;
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 900px) {
+      .sidebar { display: none; }
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 600px) {
+      .site-header { padding: 0 14px; }
+      .page { padding: 14px 12px; }
+      .rag-pill { display: none; }
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+      .chat-card { height: 520px; }
+    }
+
+    /* ══════════════════════════════
+       FOOTER
+    ══════════════════════════════ */
+    .site-footer {
+      text-align: center;
+      padding: 16px;
+      font-size: 12px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     HEADER
+══════════════════════════════════════════ -->
+<header class="site-header">
+  <div class="logo-wrap">
+    <!-- IoT signal icon -->
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+         stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83
+               M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
+    </svg>
+  </div>
+  <div class="header-info">
+    <h1>Smart IoT Device Troubleshooting Chatbot</h1>
+    <p>Powered by IBM watsonx Orchestrate &middot; RAG Knowledge Base</p>
+  </div>
+  <div class="header-right">
+    <div class="rag-pill">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="12" cy="5" rx="9" ry="3"/>
+        <path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/>
+        <path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/>
+      </svg>
+      RAG Enabled
+    </div>
+    <div class="status-pill">
+      <div class="status-dot"></div>
+      AI Agent Online
+    </div>
+  </div>
+</header>
+
+<!-- ══════════════════════════════════════════
+     PAGE BODY
+══════════════════════════════════════════ -->
+<div class="page">
+
+  <!-- ── LEFT SIDEBAR ── -->
+  <aside class="sidebar">
+
+    <!-- Supported devices -->
+    <div class="panel">
+      <div class="panel-title">Supported Devices</div>
+      <ul class="device-list">
+        <li><span class="d-dot" style="background:var(--accent)"></span>Smart Sensors</li>
+        <li><span class="d-dot" style="background:var(--purple)"></span>Gateway Hubs</li>
+        <li><span class="d-dot" style="background:var(--green)"></span>Smart Cameras</li>
+        <li><span class="d-dot" style="background:var(--orange)"></span>Smart Thermostats</li>
+        <li><span class="d-dot" style="background:var(--red)"></span>Smart Plugs &amp; Switches</li>
+        <li><span class="d-dot" style="background:var(--teal)"></span>Edge Controllers</li>
+        <li><span class="d-dot" style="background:#8b5cf6"></span>Smart Locks &amp; Doors</li>
+        <li><span class="d-dot" style="background:#ec4899"></span>Wearable Devices</li>
+      </ul>
+    </div>
+
+    <!-- Quick-pick categories -->
+    <div class="panel">
+      <div class="panel-title">Troubleshoot by Topic</div>
+      <div class="cat-grid">
+        <button class="cat-btn">
+          <span class="cat-icon">📶</span>
+          Connectivity
+        </button>
+        <button class="cat-btn">
+          <span class="cat-icon">⚙️</span>
+          Configuration
+        </button>
+        <button class="cat-btn">
+          <span class="cat-icon">💾</span>
+          Firmware
+        </button>
+        <button class="cat-btn">
+          <span class="cat-icon">📡</span>
+          Sensors
+        </button>
+        <button class="cat-btn">
+          <span class="cat-icon">🏠</span>
+          Smart Home
+        </button>
+        <button class="cat-btn">
+          <span class="cat-icon">🔒</span>
+          Security
+        </button>
+      </div>
+    </div>
+
+    <!-- Common issues -->
+    <div class="panel">
+      <div class="panel-title">Common Issues</div>
+      <ul class="arrow-list">
+        <li>Device offline / no signal</li>
+        <li>Wi-Fi drops &amp; reconnects</li>
+        <li>Firmware update failures</li>
+        <li>Sensor calibration errors</li>
+        <li>MQTT broker disconnect</li>
+        <li>High latency readings</li>
+        <li>Power-cycling loops</li>
+        <li>Pairing &amp; provisioning fails</li>
+        <li>Cloud sync not working</li>
+      </ul>
+    </div>
+
+    <!-- How it works -->
+    <div class="panel">
+      <div class="panel-title">How It Works</div>
+      <ul class="arrow-list">
+        <li>Upload your knowledge base docs</li>
+        <li>Ask in plain English</li>
+        <li>RAG retrieves matching context</li>
+        <li>AI generates step-by-step fix</li>
+        <li>Follow the guided resolution</li>
+      </ul>
+    </div>
+
+  </aside>
+
+  <!-- ── MAIN COLUMN ── -->
+  <div class="main-col">
+
+    <!-- Info banner -->
+    <div class="info-banner">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <span>
+        This assistant uses <strong>Retrieval-Augmented Generation (RAG)</strong> to search your
+        uploaded IoT knowledge base and deliver accurate, beginner-friendly,
+        <strong>step-by-step troubleshooting solutions</strong> for connectivity, configuration,
+        firmware, sensor, and smart device problems — in real time.
+      </span>
+    </div>
+
+    <!-- Capability chips -->
+    <div class="chips">
+      <span class="chip"><span class="chip-dot" style="background:var(--accent)"></span>RAG-Powered Answers</span>
+      <span class="chip"><span class="chip-dot" style="background:var(--purple)"></span>Step-by-Step Guidance</span>
+      <span class="chip"><span class="chip-dot" style="background:var(--green)"></span>Knowledge Base Search</span>
+      <span class="chip"><span class="chip-dot" style="background:var(--orange)"></span>Beginner Friendly</span>
+      <span class="chip"><span class="chip-dot" style="background:var(--teal)"></span>Multi-Device Support</span>
+      <span class="chip"><span class="chip-dot" style="background:var(--red)"></span>Connectivity Diagnosis</span>
+      <span class="chip"><span class="chip-dot" style="background:#8b5cf6"></span>Firmware Assistance</span>
+    </div>
+
+    <!-- ── HOW TO USE ── -->
+    <div class="how-card">
+      <div class="how-header">
+        <div class="how-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+               stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="8" width="18" height="12" rx="2"/>
+            <path d="M9 8V6a3 3 0 0 1 6 0v2"/>
+            <circle cx="9" cy="14" r="1.5" fill="#fff" stroke="none"/>
+            <circle cx="15" cy="14" r="1.5" fill="#fff" stroke="none"/>
+            <path d="M8 18h8"/>
+          </svg>
+        </div>
+        <div>
+          <div class="how-title">IoT Troubleshoot AI — Agent Active</div>
+          <div class="how-sub">Click the <strong style="color:var(--accent)">chat bubble</strong> in the bottom-right corner to open the AI assistant</div>
+        </div>
+      </div>
+
+      <div class="how-steps">
+        <div class="how-step">
+          <div class="how-num">1</div>
+          <div class="how-text">
+            <strong>Describe your issue</strong>
+            <span>Type your IoT device problem in plain English — e.g. "my smart sensor keeps going offline"</span>
+          </div>
+        </div>
+        <div class="how-step">
+          <div class="how-num">2</div>
+          <div class="how-text">
+            <strong>RAG searches the knowledge base</strong>
+            <span>The agent retrieves relevant articles from your uploaded IoT documentation instantly</span>
+          </div>
+        </div>
+        <div class="how-step">
+          <div class="how-num">3</div>
+          <div class="how-text">
+            <strong>Get step-by-step guidance</strong>
+            <span>Receive a clear, beginner-friendly resolution with numbered steps to fix the issue</span>
+          </div>
+        </div>
+        <div class="how-step">
+          <div class="how-num">4</div>
+          <div class="how-text">
+            <strong>Ask follow-up questions</strong>
+            <span>The agent remembers context — ask follow-ups like "what if that doesn't work?"</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="how-examples">
+        <div class="how-ex-label">Try asking:</div>
+        <div class="how-ex-chips">
+          <span class="how-ex-chip">My gateway hub won't connect to Wi-Fi</span>
+          <span class="how-ex-chip">Firmware update keeps failing on sensor</span>
+          <span class="how-ex-chip">MQTT broker keeps disconnecting</span>
+          <span class="how-ex-chip">Smart thermostat calibration error</span>
+          <span class="how-ex-chip">Edge controller showing high latency</span>
+          <span class="how-ex-chip">Device pairing fails every time</span>
+        </div>
+      </div>
+    </div>
+    <!-- end .how-card -->
+
+    <!-- wxo widget root (zero-size, widget renders as floating bubble) -->
+    <div id="root" style="position:absolute;width:0;height:0;overflow:hidden;"></div>
+
+    <!-- Stats row -->
+    <div class="stats-row">
+      <div class="stat">
+        <div class="stat-val">500+</div>
+        <div class="stat-lbl">Knowledge Articles</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val">50+</div>
+        <div class="stat-lbl">Device Types</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val">5</div>
+        <div class="stat-lbl">Issue Domains</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val">24 / 7</div>
+        <div class="stat-lbl">AI Availability</div>
+      </div>
+    </div>
+
+  </div>
+  <!-- end .main-col -->
+
+</div>
+<!-- end .page -->
+
+<!-- ══════════════════════════════════════════
+     FOOTER
+══════════════════════════════════════════ -->
+<footer class="site-footer">Made with IBM Bob</footer>
+
+<!-- ══════════════════════════════════════════
+     IBM WATSONX ORCHESTRATE EMBED SCRIPT
+══════════════════════════════════════════ -->
+<script>
+  /* ── IBM watsonx Orchestrate — inline embedded configuration ── */
+  window.wxOConfiguration = {
+    orchestrationID: "6ff6eb7d6df64895963b785ceb4e7a42_d5dc3011-ea0b-41b7-ba08-8341616ec17d",
+    hostURL: "https://au-syd.watson-orchestrate.cloud.ibm.com",
+    rootElementID: "root",
+    deploymentPlatform: "ibmcloud",
+    crn: "crn:v1:bluemix:public:watsonx-orchestrate:au-syd:a/6ff6eb7d6df64895963b785ceb4e7a42:d5dc3011-ea0b-41b7-ba08-8341616ec17d::",
+    chatOptions: {
+      agentId: "097ee58d-9e77-4e2d-be2e-2e322eac08c0"
+    }
+  };
+
+  /* Load the wxo chat widget in inline (non-floating) mode */
+  (function () {
+    var script = document.createElement('script');
+    script.src = window.wxOConfiguration.hostURL + '/wxochat/wxoLoader.js';
+    script.addEventListener('load', function () {
+      if (typeof wxoLoader !== 'undefined') {
+        wxoLoader.init();
+      }
+    });
+    document.head.appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
